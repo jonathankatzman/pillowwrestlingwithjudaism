@@ -186,9 +186,10 @@ up automatically; nothing in `public/` needs changing.
 
 ## Known gaps / next ideas
 
-- No live end-to-end test. After any model or Sefaria change, ask a few real questions.
-- Rate limiting is per instance on Vercel; a shared store (Upstash/Vercel KV/Supabase) would
-  make it exact.
+- No automated live end-to-end test. After any model or Sefaria change, ask a few real questions.
+- The in-app rate limiter is per instance on Vercel. Production relies on a Vercel Firewall rule
+  on `/api/ask` (10 requests / 600 s per IP); a shared store (Upstash Redis via the Vercel
+  Marketplace, or Supabase) would make the in-app limits exact too.
 - Saved/shareable conversations or accounts would need a database (Supabase is the natural fit).
 - `effort: "medium"` is a starting point; tune it against real questions for quality vs.
   latency and cost.
