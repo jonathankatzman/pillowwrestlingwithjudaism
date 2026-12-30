@@ -53,6 +53,43 @@ on Node 20 and 22.
 - `public/*.html` and `public/*.css` are intentionally excluded from Prettier (hand-aligned).
 - Sefaria's `search-wrapper/es8` endpoint is undocumented; if search breaks, suspect it first
   and compare with what `Sefaria/sefaria-mcp` calls.
-- The sandbox used to build this couldn't reach Sefaria, so live behavior was never tested
-  end to end. After changing the model or tools, verify with a real key and a few questions.
+- There is no automated live test. After changing the model, the prompt, or the tools, verify
+  with a real key and a few questions (see "Verifying live" below).
 - Don't commit `.env` or put keys in code; Vercel holds `ANTHROPIC_API_KEY`.
+
+## Before you start: preflight
+
+Before work that needs a real model call, a deploy, or GitHub, check the prerequisites and
+report gaps up front instead of finding them halfway through:
+
+- `ANTHROPIC_API_KEY` is set in `.env` (check the name exists; never print the value). Without
+  it the server starts but cannot answer.
+- `gh auth status` and `vercel whoami` succeed if the task opens a PR or touches the deployment.
+- Sefaria is reachable (`curl -sI https://www.sefaria.org/api/texts/Genesis.1.1`) before blaming
+  the code for empty sources.
+
+## Pull requests and merging
+
+- Work on a branch (`claude/<slug>` or `codex/<slug>`), never directly on `main`. Before every
+  commit, run `git branch --show-current` and confirm it is still your branch; another session
+  sharing the checkout can switch it under you. If it changed, stop and say so.
+- **Never merge a PR or enable auto-merge unless the owner has said to merge that PR in the
+  current exchange.** Opening a PR, pushing to it and reporting CI are fine. An earlier approval,
+  green CI, or "looks good" is not a merge instruction.
+- Don't merge, or recommend merging, while CI is red or still running.
+- When reviewing, back every serious finding with a reproduction, a failing test or command
+  output; label anything unproven as _suspected_. Post findings to GitHub only when asked, as one
+  summary comment.
+
+## Verifying live
+
+- Production rate limiting is a **Vercel Firewall rule on `/api/ask`: 10 requests per 600 s per
+  IP**. The in-memory limiter in `lib/rateLimit.js` is only a per-instance backstop. Live testing
+  against production burns that budget fast; a 429 after a handful of questions is the firewall,
+  not a bug. Prefer testing locally with `npm start` and a real key, and keep production checks
+  to two or three questions.
+- The team is on the Hobby plan: `vercel firewall overview` fails with a 402. Use
+  `vercel firewall rules ls` to see the rule.
+- A good live check: one question to the default `beit-midrash` and one `@`-mentioning a single
+  sage, and confirm each streams text, shows tool calls, ends with `sources` and `done`, and the
+  cited Sefaria links open.
